@@ -143,15 +143,17 @@ class OpenTelemetryPlugin(Plugin):
     async def _flush_traces(self, _: Mapping[str, object]) -> ControlResult:
         """Flush queued spans off-loop within the configured exporter deadline."""
         if self._closing:
-            return ControlResult("Trace exporter is shutting down.", succeeded=False)
+            return ControlResult(summary="Trace exporter is shutting down.", succeeded=False)
         flushed = await asyncio.to_thread(
             self._provider.force_flush,
             timeout_millis=self.config.export_timeout_millis,
         )
         return ControlResult(
-            "Pending traces were exported."
-            if flushed
-            else "Trace exporter did not flush before its deadline.",
+            summary=(
+                "Pending traces were exported."
+                if flushed
+                else "Trace exporter did not flush before its deadline."
+            ),
             succeeded=flushed,
         )
 
