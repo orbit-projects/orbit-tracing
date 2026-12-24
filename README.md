@@ -7,7 +7,8 @@ does not depend on OpenTelemetry.
 Install the adapter and, for OTLP over HTTP, its optional exporter extra:
 
 ```bash
-pip install orbit-core 'orbit-tracing[otlp-http]'
+# Run from the Orbit workspace root after checking out these sibling repositories.
+python -m pip install -e ./orbit-core -e './orbit-tracing[otlp-http]'
 ```
 
 ```python
