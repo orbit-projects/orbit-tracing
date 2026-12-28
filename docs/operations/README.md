@@ -10,6 +10,8 @@ other `SpanExporter` implementations can be supplied by the application.
 The plugin owns the exporter after construction and shuts down its provider during the application
 plugin lifecycle. Provider shutdown runs in a worker thread so exporter flushing does not block the
 event loop. Do not independently shut down the transferred exporter or provider from another hook.
+Manual flush and shutdown are serialized; if a flush is canceled, shutdown waits for its in-flight
+exporter call to return before closing the provider.
 
 If using W3C inbound extraction, wrap the Core runtime with `plugin.wrap_asgi(runtime)`. The
 propagation wrapper must be outside Core so remote context is attached before request spans begin.

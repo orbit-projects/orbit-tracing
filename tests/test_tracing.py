@@ -13,10 +13,15 @@
 # limitations under the License.
 """Contract and lifecycle tests for the OpenTelemetry tracing adapter."""
 
+import asyncio
 import math
+import threading
+from collections.abc import Sequence
 
 import pytest
 from opentelemetry import trace as otel_trace
+from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from orbit import Application, ApplicationConfig
 from orbit.asgi import Response
@@ -41,6 +46,26 @@ def _plugin(exporter: InMemorySpanExporter) -> OpenTelemetryPlugin:
         ),
         exporter=exporter,
     )
+
+
+class _BlockingExporter(SpanExporter):
+    """Hold a batch export open so cancellation and shutdown ordering can be observed."""
+
+    def __init__(self) -> None:
+        self.export_started = threading.Event()
+        self.release_export = threading.Event()
+        self.shutdown_started = threading.Event()
+
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        self.export_started.set()
+        self.release_export.wait(timeout=5)
+        return SpanExportResult.SUCCESS
+
+    def shutdown(self) -> None:
+        self.shutdown_started.set()
+
+    def force_flush(self, timeout_millis: int = 30_000) -> bool:
+        return True
 
 
 def test_configuration_rejects_unbounded_or_inconsistent_batches() -> None:
@@ -172,6 +197,27 @@ async def test_plugin_does_not_change_process_global_tracer_provider() -> None:
     assert result is not None and result.succeeded
     await plugin.deactivate()
     assert otel_trace.get_tracer_provider() is global_provider
+
+
+async def test_canceled_flush_finishes_before_provider_shutdown() -> None:
+    """Keep shutdown out of an exporter call that continues after flush cancellation."""
+    exporter = _BlockingExporter()
+    plugin = _plugin(exporter)
+    async with plugin.start_span("queued-before-flush"):
+        pass
+
+    flush = asyncio.create_task(plugin.control_actions[0].handler({}))
+    assert await asyncio.to_thread(exporter.export_started.wait, 1)
+    flush.cancel()
+    shutdown = asyncio.create_task(plugin.deactivate())
+    await asyncio.sleep(0)
+    assert not exporter.shutdown_started.is_set()
+
+    exporter.release_export.set()
+    with pytest.raises(asyncio.CancelledError):
+        await flush
+    await shutdown
+    assert exporter.shutdown_started.is_set()
 
 
 async def test_attributes_are_bounded_and_reject_unsupported_values() -> None:
