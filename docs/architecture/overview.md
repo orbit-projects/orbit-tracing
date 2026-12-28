@@ -16,7 +16,9 @@ Orbit Runtime ── Core Tracer/Span ── OpenTelemetryPlugin ── SDK Trac
 ```
 
 The plugin owns the SDK provider and the exporter passed to it. Application lifecycle shutdown
-flushes and shuts down the provider off the event loop. The application constructs an exporter
+flushes and shuts down the provider off the event loop. Manual flush and shutdown share a serialized
+provider boundary, and cancellation does not release that boundary while an exporter call continues
+in a worker thread. The application constructs an exporter
 (for example with the optional OTLP HTTP or gRPC extra) and registers the plugin. No network
 exporter is installed by default.
 

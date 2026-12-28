@@ -91,6 +91,7 @@ class OpenTelemetryPlugin(Plugin):
         self._tracer = self._provider.get_tracer("orbit-tracing", "0.1.0a1")
         self._propagator = TraceContextTextMapPropagator()
         self._closing = False
+        self._provider_lock = asyncio.Lock()
         self._shutdown_task: asyncio.Task[None] | None = None
         self.control_actions = (
             ControlAction(
@@ -144,7 +145,7 @@ class OpenTelemetryPlugin(Plugin):
         """Flush queued spans off-loop within the configured exporter deadline."""
         if self._closing:
             return ControlResult(summary="Trace exporter is shutting down.", succeeded=False)
-        flushed = await asyncio.to_thread(
+        flushed = await self._run_provider_call(
             self._provider.force_flush,
             timeout_millis=self.config.export_timeout_millis,
         )
@@ -157,6 +158,22 @@ class OpenTelemetryPlugin(Plugin):
             succeeded=flushed,
         )
 
+    async def _run_provider_call(self, callback: Any, **kwargs: Any) -> Any:
+        """Serialize SDK calls and retain ownership until canceled worker threads finish."""
+        async with self._provider_lock:
+            worker = asyncio.create_task(asyncio.to_thread(callback, **kwargs))
+            try:
+                return await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                while not worker.done():
+                    try:
+                        await asyncio.shield(worker)
+                    except asyncio.CancelledError:
+                        continue
+                    except Exception:
+                        break
+                raise
+
     async def activate(self) -> None:
         """Ensure the provider has not already been shut down before application startup."""
         if self._closing:
@@ -166,7 +183,9 @@ class OpenTelemetryPlugin(Plugin):
         """Flush and shut down the SDK off-loop, retaining the task across cancellation."""
         self._closing = True
         if self._shutdown_task is None:
-            self._shutdown_task = asyncio.create_task(asyncio.to_thread(self._provider.shutdown))
+            self._shutdown_task = asyncio.create_task(
+                self._run_provider_call(self._provider.shutdown)
+            )
         task = self._shutdown_task
         try:
             await asyncio.shield(task)
