@@ -4,6 +4,10 @@ All notable changes to Orbit Tracing are recorded here.
 
 ## [Unreleased]
 
+### Documentation
+
+- Replace workspace checkout commands and current publication-status text in public guides.
+
 ### Fixed
 
 - Serialize manual trace flush and provider shutdown, including cancellation while an exporter call

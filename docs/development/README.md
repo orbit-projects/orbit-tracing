@@ -5,11 +5,10 @@ provider local to this plugin and preserve Core's public `Tracer`/`Span` boundar
 
 ## Local setup and checks
 
-From the repository root:
+Install Orbit Core and the `orbit-testing` development package from the package sources configured
+for development. Then run the checks below:
 
 ```bash
-python -m pip install -e ../orbit-core
-python -m pip install -e ../orbit-testing
 python -m pip install -e '.[dev,otlp-http]' build
 pytest
 ruff check src tests

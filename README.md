@@ -6,10 +6,8 @@ does not depend on OpenTelemetry.
 
 Install the adapter and, for OTLP over HTTP, its optional exporter extra:
 
-```bash
-# Run from the Orbit workspace root after checking out these sibling repositories.
-python -m pip install -e ./orbit-core -e './orbit-tracing[otlp-http]'
-```
+Install this adapter and Orbit Core from the package sources configured for your application.
+Add the `otlp-http` extra for HTTP export.
 
 ```python
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -58,9 +56,10 @@ The package-specific guides cover [architecture](docs/architecture/overview.md),
 
 ## Development
 
+Install Orbit Core and the `orbit-testing` development package from the package sources configured
+for development. Then use:
+
 ```bash
-python -m pip install -e ../orbit-core
-python -m pip install -e ../orbit-testing
 python -m pip install -e '.[dev,otlp-http]'
 pytest
 ruff check src tests
@@ -69,6 +68,6 @@ mypy
 
 ## Status
 
-This package is alpha; its API is not stable and it is not yet published. It supports Python
-3.11 through 3.14. Licensed under Apache-2.0.
+The package supports Python 3.11 through 3.14. Keep Core API compatibility aligned with the
+documented tracing contract. Licensed under Apache-2.0.
 
