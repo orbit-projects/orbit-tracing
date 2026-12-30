@@ -115,6 +115,7 @@ class OpenTelemetryPlugin(Plugin):
             not isinstance(name, str)
             or not name
             or len(name) > 255
+            or not _valid_utf8(name)
             or any(ord(character) < 32 or ord(character) == 127 for character in name)
         ):
             raise ValueError("Span names must be bounded printable strings.")
@@ -266,6 +267,7 @@ class _SpanAdapter:
             not isinstance(name, str)
             or not name
             or len(name) > 255
+            or not _valid_utf8(name)
             or any(ord(character) < 32 or ord(character) == 127 for character in name)
         ):
             raise ValueError("Span attribute names must be bounded printable strings.")
@@ -345,6 +347,15 @@ def _trace_carrier(scope: Scope) -> dict[str, str] | None:
     return carrier
 
 
+def _valid_utf8(value: str) -> bool:
+    """Return whether text can be serialized as UTF-8 without surrogate code points."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _attribute_value(value: Any) -> bool | int | float | str | Sequence[bool | int | float | str]:
     """Accept bounded scalar and homogeneous sequence values supported by OTel.
 
@@ -362,6 +373,8 @@ def _attribute_value(value: Any) -> bool | int | float | str | Sequence[bool | i
             raise ValueError("Span float attributes must be finite.")
         return value
     if isinstance(value, str):
+        if not _valid_utf8(value):
+            raise ValueError("Span string attributes must contain valid Unicode text.")
         if len(value) > _MAX_ATTRIBUTE_LENGTH or any(
             ord(character) < 32 or ord(character) == 127 for character in value
         ):

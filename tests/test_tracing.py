@@ -73,6 +73,8 @@ def test_configuration_rejects_unbounded_or_inconsistent_batches() -> None:
     with pytest.raises(ValidationError):
         OpenTelemetryConfig(service_name="\n")
     with pytest.raises(ValidationError):
+        OpenTelemetryConfig(service_name="api\ud800")
+    with pytest.raises(ValidationError):
         OpenTelemetryConfig(service_name="api", max_queue_size=2, max_export_batch_size=3)
 
 
@@ -218,6 +220,19 @@ async def test_canceled_flush_finishes_before_provider_shutdown() -> None:
         await flush
     await shutdown
     assert exporter.shutdown_started.is_set()
+
+
+async def test_span_names_and_attributes_reject_invalid_unicode() -> None:
+    """Reject surrogate code points before the SDK attempts OTLP serialization."""
+    plugin = _plugin(InMemorySpanExporter())
+    with pytest.raises(ValueError, match="Span names"):
+        plugin.start_span("invalid\ud800")
+    async with plugin.start_span("valid") as span:
+        with pytest.raises(ValueError, match="attribute names"):
+            span.set_attribute("invalid\ud800", "value")
+        with pytest.raises(ValueError, match="valid Unicode"):
+            span.set_attribute("invalid.value", "\ud800")
+    await plugin.deactivate()
 
 
 async def test_attributes_are_bounded_and_reject_unsupported_values() -> None:

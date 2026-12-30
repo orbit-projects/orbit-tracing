@@ -41,6 +41,10 @@ class OpenTelemetryConfig(BaseModel):
     @classmethod
     def validate_service_name(cls, value: str) -> str:
         """Reject whitespace-only and control-character service identities."""
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("service_name must contain valid Unicode text.") from None
         if not value.strip() or any(
             ord(character) < 32 or ord(character) == 127 for character in value
         ):
