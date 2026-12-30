@@ -38,10 +38,10 @@ tests deterministic and report the exact OpenTelemetry SDK/exporter versions val
 
 ## Release readiness
 
-Before publication, align the alpha version and supported Python 3.11–3.14 range across
-`pyproject.toml`, `CHANGELOG.md`, and release notes. Inspect the wheel and source distribution for
-the Core tracing adapter, plugin, license, typing marker, and dependency metadata. Keep OTLP HTTP
-and gRPC exporters as optional extras and do not add OpenTelemetry to Orbit Core's runtime path.
+Before publication, align the package version and supported Python 3.11–3.14 range in release
+metadata and notes. Inspect both distribution archives for the tracing adapter, license, typing
+marker, and dependency metadata. Keep OTLP HTTP and gRPC exporters optional; do not add
+OpenTelemetry to Orbit Core's runtime path.
 
 Review the SDK boundary and lifecycle. Confirm the plugin creates and owns an isolated
 `TracerProvider`, never installs or mutates a process-global provider, and shuts down its exporter

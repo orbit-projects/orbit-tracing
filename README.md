@@ -4,10 +4,8 @@
 OpenTelemetry SDK provider. The package is optional: Core keeps its bounded `InMemoryTracer` and
 does not depend on OpenTelemetry.
 
-Install the adapter and, for OTLP over HTTP, its optional exporter extra:
-
 Install this adapter and Orbit Core from the package sources configured for your application.
-Add the `otlp-http` extra for HTTP export.
+Add the `otlp-http` or `otlp-grpc` extra when using that exporter.
 
 ```python
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -32,10 +30,10 @@ OpenTelemetry's process-global provider, so applications can compose its provide
 The plugin contributes a **Flush pending traces** action to Orbit CLI. It runs the bounded SDK
 flush off the event loop and reports only whether the exporter accepted the queued spans.
 Span names, identifiers, statuses, and attributes are translated to the Core `Tracer`/`Span`
-contract; attributes are type-checked and bounded. Exception objects and messages are deliberately
-not copied into spans. Attribute integers use OpenTelemetry's signed 64-bit range, and attribute
-arrays must be homogeneous primitive values. Use `orbit-tracing[otlp-grpc]` for the optional OTLP gRPC exporter, or pass
-another OpenTelemetry `SpanExporter` from the application.
+contract; attributes are type-checked, bounded, and UTF-8-valid. Exception objects and messages are
+deliberately not copied into spans. Attribute integers use OpenTelemetry's signed 64-bit range, and
+attribute arrays must be homogeneous primitive values. Use `orbit-tracing[otlp-grpc]` for the
+optional gRPC exporter, or pass another OpenTelemetry `SpanExporter` from the application.
 
 Inbound W3C Trace Context extraction is opt-in: `wrap_asgi()` reads one bounded, unique
 `traceparent` (and optional `tracestate`) from HTTP scopes and attaches valid context while Core

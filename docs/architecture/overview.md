@@ -29,9 +29,8 @@ lowercase hexadecimal. Orbit's task-local trace and span IDs are bound while a C
 and restored at exit. Core statuses map to the OpenTelemetry status enum; unsupported values fail
 at the adapter boundary.
 
-Span attribute names are limited to 255 characters; each span accepts at most 128 distinct
-attributes. String values are limited to 4,096 characters and control-free. Sequence values have
-at most 128 homogeneous primitive entries; nested arrays are rejected. Booleans are kept distinct
+Span attribute names are limited to 255 characters and must be UTF-8 encodable; each span accepts at most 128 distinct attributes. String values are limited to 4,096 characters, control-free, and
+UTF-8 encodable. Sequence values have at most 128 homogeneous primitive entries; nested arrays are rejected. Booleans are kept distinct
 from integers, floats must be finite, and integers must fit the signed 64-bit OpenTelemetry
 attribute type. The [OpenTelemetry common specification](https://opentelemetry.io/docs/specs/otel/common/)
 defines attribute primitive types and collection limits. The SDK provider also applies span limits.
@@ -61,12 +60,7 @@ overflow behavior and sampling are OpenTelemetry SDK concerns and should be conf
 monitored according to the selected exporter/backend. This package does not add a custom sampling
 policy, persistent queue, retry store, collector, metrics, logs, or dashboard.
 
-## Source layout and status
+## Runtime dependencies and maturity
 
-- `src/orbit_tracing/config.py`: strict bounded provider and batch settings.
-- `src/orbit_tracing/plugin.py`: isolated provider, Core span adapter, ASGI extraction, and
-  explicit outbound injection.
-- `src/orbit_tracing/__init__.py`: public package exports.
-
-The distribution declares Python `>=3.11,<3.15`, Orbit Core `>=0.1.0a1,<0.2`, and OpenTelemetry
-API/SDK `>=1.45,<2`; exporters are optional extras. The package is alpha.
+The adapter requires Orbit Core and the OpenTelemetry API/SDK. OTLP exporters are optional and are
+not installed by default. The package is alpha and supports Python 3.11 through 3.14.
